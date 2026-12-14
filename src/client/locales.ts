@@ -1,4 +1,4 @@
-import type { LocaleDictOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { LocaleDictOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 export const NS = 'qx.skill-browser' as const
 
@@ -83,7 +83,7 @@ export const zh = {
 
 export type SkillBrowserLocaleKey = keyof typeof zh
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'qx.skill-browser': SkillBrowserLocaleKey
   }

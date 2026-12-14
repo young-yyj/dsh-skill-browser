@@ -1,5 +1,36 @@
 # DSH 兼容性验证
 
+## 0.2.0：适配 DSH 0.3.0-rc.2（首次跨大版本适配）
+
+2026-12-15 将 DSH 支持声明从 `>=0.2.1-rc.4 <0.3.0-0` 改为 `^0.3.0-rc.2`，peer、开发与运行依赖精确对齐到 `0.3.0-rc.2`，Cordis 由 `4.0.5` 升至 `4.2.0`（peer `~4.2.0`），版本号升至 `0.2.0`。本机 `@deepseek-ai/dsh` 为 `0.3.0-rc.2`。
+
+根因：原上限 `<0.3.0-0` 把整个 0.3 系列排除在外，`plugin_manager` 以 `incompatible-version` 拒绝加载 0.1.17，面板随之消失。除声明外，本次有两处真实断裂与一处高风险点，均按官方升级指南核对源码后修改：
+
+| 表面 | 官方指南 | 处理 |
+| --- | --- | --- |
+| WebServer 路由准入 | `v0.2.2-rc.2/connection-page-peer`：路由 `auth` 新增 `anonymous \| required \| deny`，省略时为 `required` | 三条路由改为显式 `auth: 'anonymous'`（`src/index.ts`）；实测源码 `authPolicy(auth) = auth ?? 'required'`，不声明即拒绝 |
+| Client 包形态 | `v0.2.3-alpha.2/client-packages-dynamic-plugins`：ui-slots 等改为 `immediately` 动态包，推荐 `<包名>/client` | `Translate`、`LocaleDictOf` 导入与 `declare module` 扩展改指 `@deepseek-ai/dsh-client-ui-slots/client` |
+| 构建预设 | 同上 | 用 `0.3.0-rc.2` 依赖重新构建，避免旧预设产物依赖已收缩的“未重新构建插件”兼容承诺 |
+| Cordis 计时器 | `v0.2.1-alpha.2/cordis-timer-wrappers`：`setTimeout` 的 TS 返回类型改为 `void` | `ReturnType<typeof setTimeout>` 在 4.2.0 类型下仍可通过类型检查，未修改 |
+| Node 运行时 | `v0.2.3-alpha.1/node-24-22-3`：DSH 要求 `^24.22.3 \|\| >=26.13.1` | 本机 Node 为 `24.14.0`，低于 DSH 声明门槛；验证不受影响，但建议升级 |
+
+已排除的候选（本插件不涉及对应表面）：`theme-standard-prop`、`responsive-standard-props`、`session-panel-indicators`、`session-panel-entries`、`session-panel-activities-api`、`chat-node-presentation-hook`、`settings-section-plugins-page`、`client-hmr-plugin-events-stream`、`cordis-emit-error-isolation`、`cordis-loader-entry-validation`。`dshHostPath`、`dshHomeDisplay`、`WebRoute`、`locale.register` / `bind`、`main` / `sidebar.panellist` 两个 root slot 的实际契约均未变。
+
+| 检查 | 结果 |
+| --- | --- |
+| 修改前基线 | 类型检查、16 个测试文件 88 项通过（1 项跳过）、Host/Client 构建通过 |
+| 新依赖验证 | `npm run verify` 全绿；对齐后的 `npm ls --depth=0` 无缺失/冲突 |
+| 兼容声明 | `engines.dsh` 与 `dsh.engines.dsh` 均为 `^0.3.0-rc.2`；`dsh.client.inject` 三项均为裸包名且 `peerDependencies === devDependencies` |
+| 打包 | `dsh-skill-browser-0.2.0.tgz`（35 个文件），SHA256 `3803d4428ceb06d1c6141d208e97c62d909d08d356e7589952a73720c73ceef7`；已归档到 DSH Home 本地包目录并写入 `SHA256SUMS` / `SHA256SUMS-0.2.0` |
+| 安装 | 经 `plugin_manager.install_bundle` 装入稳定 `web` profile，返回 `application: applied`；bundle 的 `incompatible` 记录消失、`enabled: true` 且产出 `qx-skill-browser` 行，依赖固定为 `file:.../dsh-skill-browser-0.2.0.tgz` |
+| HTTP | 运行中宿主（`0.3.0-rc.2`）：`catalog` 200（43 个技能）、`detail` 200、跨来源 403、SSE `/events` 200 且首帧 `: connected` |
+| 真实界面 | 浏览器打开 `http://127.0.0.1:3080`，左侧栏出现“技能面板”，点击后面板渲染并显示 43 个技能 |
+| 安全边界 | 匿名路由仍经 `ctx.bail('webserver/authorize')`：`dsh-client-connection` 先校验 Host/Origin 栅栏，匿名策略只跳过 Peer 认证；插件自身的回环/同源校验保留为第二道 |
+| 回退 | `0.1.17` 及更早 tgz 保留；回退需同时确认目标 DSH 版本在其兼容范围内 |
+| 测试加固 | `tests/host-lifecycle.spec.ts` 新增断言：三条路由的 `auth` 均为 `anonymous`，防止默认值回归 |
+
+仍待同步的文档项：`README.md` 的兼容徽章、环境要求与安装说明仍写 0.2.x，与 `package.json` 的 `^0.3.0-rc.2` 不一致，需随发布提交一并更新。插件功能仍为只读浏览，未引入写入面。
+
 ## 0.1.11：适配 DSH 0.2.1-rc.4（兼容范围化）
 
 2026-10-28 将 DSH 支持声明从精确 `0.2.1-rc.3` 改为范围 `>=0.2.1-rc.4 <0.3.0-0`，并把 peer、开发与运行依赖精确对齐到 `0.2.1-rc.4`（Cordis 保持 `4.0.5`），业务源码零改动。

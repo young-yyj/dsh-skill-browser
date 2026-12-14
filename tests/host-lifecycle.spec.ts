@@ -17,7 +17,7 @@ describe('host lifecycle', () => {
   it('registers three routes, debounces invalidation, and disposes every resource', async () => {
     vi.useFakeTimers()
     const routeDisposers = [vi.fn(), vi.fn(), vi.fn()]
-    const routes: Array<{ path: string; handler: (req: unknown, res: unknown) => unknown }> = []
+    const routes: Array<{ path: string; auth?: string; handler: (req: unknown, res: unknown) => unknown }> = []
     let change: (() => void) | undefined
     let cleanup: (() => void) | undefined
     const stopChange = vi.fn()
@@ -41,6 +41,9 @@ describe('host lifecycle', () => {
 
     apply(ctx as never)
     expect(routes.map(route => route.path)).toHaveLength(3)
+    // WebServer 路由默认 auth 为 required（0.2.2-rc.2 起），未声明时接口会被拒绝；
+    // 插件自行校验回环与同源，故这里必须显式声明匿名，由 Connection 的 Host/Origin 栅栏兜底。
+    expect(routes.map(route => route.auth)).toEqual(['anonymous', 'anonymous', 'anonymous'])
 
     const eventsRoute = routes.find(route => route.path.endsWith('/events'))
     const response = new SseResponse()

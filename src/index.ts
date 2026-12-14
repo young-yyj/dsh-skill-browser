@@ -14,7 +14,7 @@ export function apply(ctx: Context): void {
     const routeDisposers: Array<() => void> = []
     try {
       for (const route of makeRoutes(ctx, { catalog, events })) {
-        routeDisposers.push(ctx.webServer.register(route))
+        routeDisposers.push(ctx.webServer.register({ ...route, auth: 'anonymous' }))
       }
     } catch (error) {
       for (const dispose of routeDisposers.reverse()) dispose()
