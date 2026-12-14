@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/young-yyj/dsh-skill-browser?style=flat&label=version" alt="version">
-  <img src="https://img.shields.io/badge/DSH-0.2.x-orange?style=flat" alt="DSH 0.2.x">
+  <img src="https://img.shields.io/badge/DSH-0.3.x-orange?style=flat" alt="DSH 0.3.x">
   <img src="https://img.shields.io/badge/license-MIT-green?style=flat" alt="MIT">
 </p>
 
@@ -15,7 +15,7 @@
 </p>
 
 > [!NOTE]
-> 当前版本兼容 DeepSeek Harness `>=0.2.1-rc.4 <0.3.0-0`，开发与发布依赖固定为已实测的 `0.2.1-rc.4`。DSH 仍处于 Developer Preview：0.2.x 的后续版本由兼容范围直接覆盖，0.3 起须重新验证并更新范围。
+> 当前版本兼容 DeepSeek Harness `^0.3.0-rc.2`，开发与发布依赖固定为已实测的 `0.3.0-rc.2`。DSH 仍处于 Developer Preview：0.3.x 的后续版本由兼容范围直接覆盖，进入下一个大版本前须重新验证并更新范围。
 
 ## 目录
 
@@ -84,21 +84,21 @@
 
 ## 环境要求
 
-- Node.js 22 或更高版本。
-- DeepSeek Harness `>=0.2.1-rc.4 <0.3.0-0`（0.2.x 后续版本无需更换插件；更早的 DSH 或 0.3 起的版本请使用对应版本的插件）。
+- Node.js `24.22.3` 或更高版本（与 DSH 0.3 要求的 Node 门槛一致；开发与测试在本机 `24.14.0` 上通过）。
+- DeepSeek Harness `^0.3.0-rc.2`（0.3.x 后续版本无需更换插件；更早的 DSH 或下一个大版本请使用对应版本的插件）。
 - npm。
 
 ## 下载安装（推荐）
 
 > 适合：只想使用插件的普通用户。不需要 Git、Node.js 或源码。
 
-从 [v0.1.11 Release](https://github.com/young-yyj/dsh-skill-browser/releases/tag/v0.1.11) 安装已构建的包，无需 Git、下载源码或自行编译。当前已在 Windows 上验证，以下命令使用 PowerShell。
+从 [v0.2.0 Release](https://github.com/young-yyj/dsh-skill-browser/releases/tag/v0.2.0) 安装已构建的包，无需 Git、下载源码或自行编译。当前已在 Windows 上验证，以下命令使用 PowerShell。
 
-先执行 `dsh --version`，确认输出在 `0.2.1-rc.4` 至 `0.2.x` 的兼容范围内。然后复制以下命令，下载到 DSH Home、校验文件并安装：
+先执行 `dsh --version`，确认输出满足 `^0.3.0-rc.2`（即不早于 `0.3.0-rc.2` 且属于 `0.3.x`）。然后复制以下命令，下载到 DSH Home、校验文件并安装：
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$version = '0.1.11'
+$version = '0.2.0'
 $file = "dsh-skill-browser-$version.tgz"
 $baseUrl = "https://github.com/young-yyj/dsh-skill-browser/releases/download/v$version"
 $dshRoot = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.dsh' }
@@ -202,7 +202,7 @@ npm pack --dry-run
 
 分类、输入与输出资料在 `src/skill-metadata.ts` 中维护，筛选逻辑在 `src/client/skill-filters.ts` 中维护。新增或更新技能后，应核对其说明再更新映射；不能仅凭正文出现的文件扩展名认定输出能力。技能原文件始终只读。
 
-版本 0.1.11 将 DSH 兼容声明从精确版本改为范围 `>=0.2.1-rc.4 <0.3.0-0`，并把 peer、开发与运行依赖精确对齐到已实测的 `0.2.1-rc.4`；Cordis 保持 `4.0.5`，业务源码零改动。此后 0.2.x 的 DSH 更新不再需要逐版本发布插件，0.3 起仍需复测并扩大范围。升级验证记录见 [DSH 兼容性验证](docs/architecture/dsh-compatibility.md)。稳定安装后仍需重启 DSH Web，完成运行环境复核。
+版本 0.2.0 将 DSH 兼容声明改为 `^0.3.0-rc.2`，并把 peer、开发与运行依赖精确对齐到已实测的 `0.3.0-rc.2`，Cordis 升至 `4.2.0`。除声明外还适配了两处真实变更：WebServer 路由从 0.3 起默认要求认证，三条路由改为显式 `auth: 'anonymous'`；ui-slots 成为 `immediately` 动态包，客户端类型导入改指 `/client` 子路径。此前 0.1.11 已把声明从精确版本改为范围，使 0.2.x 的 DSH 更新无需逐版本发布插件。升级验证记录见 [DSH 兼容性验证](docs/architecture/dsh-compatibility.md)。稳定安装后仍需重启 DSH Web，完成运行环境复核。
 
 参与开发前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
