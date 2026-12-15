@@ -12,7 +12,7 @@
 | Client 包形态 | `v0.2.3-alpha.2/client-packages-dynamic-plugins`：ui-slots 等改为 `immediately` 动态包，推荐 `<包名>/client` | `Translate`、`LocaleDictOf` 导入与 `declare module` 扩展改指 `@deepseek-ai/dsh-client-ui-slots/client` |
 | 构建预设 | 同上 | 用 `0.3.0-rc.2` 依赖重新构建，避免旧预设产物依赖已收缩的“未重新构建插件”兼容承诺 |
 | Cordis 计时器 | `v0.2.1-alpha.2/cordis-timer-wrappers`：`setTimeout` 的 TS 返回类型改为 `void` | `ReturnType<typeof setTimeout>` 在 4.2.0 类型下仍可通过类型检查，未修改 |
-| Node 运行时 | `v0.2.3-alpha.1/node-24-22-3`：DSH 要求 `^24.22.3 \|\| >=26.13.1` | 本机 Node 为 `24.14.0`，低于 DSH 声明门槛；验证不受影响，但建议升级 |
+| Node 运行时 | `v0.2.3-alpha.1/node-24-22-3`：DSH 要求 `^24.22.3 \|\| >=26.13.1` | 适配时本机为 `24.14.0`，低于门槛但功能正常；随后升级至 `24.24.0` 并复测通过（见下表 Node 升级行） |
 
 已排除的候选（本插件不涉及对应表面）：`theme-standard-prop`、`responsive-standard-props`、`session-panel-indicators`、`session-panel-entries`、`session-panel-activities-api`、`chat-node-presentation-hook`、`settings-section-plugins-page`、`client-hmr-plugin-events-stream`、`cordis-emit-error-isolation`、`cordis-loader-entry-validation`。`dshHostPath`、`dshHomeDisplay`、`WebRoute`、`locale.register` / `bind`、`main` / `sidebar.panellist` 两个 root slot 的实际契约均未变。
 
@@ -28,8 +28,9 @@
 | 安全边界 | 匿名路由仍经 `ctx.bail('webserver/authorize')`：`dsh-client-connection` 先校验 Host/Origin 栅栏，匿名策略只跳过 Peer 认证；插件自身的回环/同源校验保留为第二道 |
 | 回退 | `0.1.17` 及更早 tgz 保留；回退需同时确认目标 DSH 版本在其兼容范围内 |
 | 测试加固 | `tests/host-lifecycle.spec.ts` 新增断言：三条路由的 `auth` 均为 `anonymous`，防止默认值回归 |
+| Node 升级 | 2026-12-15 由 `24.14.0` 升到 `24.24.0`（`C:\Program Files\nodejs`，npm 随之由 `11.9.0` 升至 `11.21.3`），满足 DSH 的 `^24.22.3`；升级后复测 `npm run verify` 全绿（88 项通过 / 1 跳过 / 构建通过）、插件三接口与 SSE 正常、12 个全局包完好 |
 
-仍待同步的文档项：`README.md` 的兼容徽章、环境要求与安装说明仍写 0.2.x，与 `package.json` 的 `^0.3.0-rc.2` 不一致，需随发布提交一并更新。插件功能仍为只读浏览，未引入写入面。
+`README.md` 的兼容徽章、环境要求与安装说明已随发布提交同步到 `0.3.x` 与 `v0.2.0`。插件功能仍为只读浏览，未引入写入面。
 
 ## 0.1.11：适配 DSH 0.2.1-rc.4（兼容范围化）
 
