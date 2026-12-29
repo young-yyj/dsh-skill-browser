@@ -1,5 +1,34 @@
 # DSH 兼容性验证
 
+## 0.3.0：适配 DSH 0.4.0-rc.1（第二次跨大版本适配，源码零改动）
+
+2026-12-29 将 DSH 支持声明从 `^0.3.0-rc.2` 改为 `^0.4.0-rc.1`，peer、开发与运行依赖精确对齐到 `0.4.0-rc.1`，Cordis 由 `4.2.0` 升至 `4.3.0`（peer `~4.3.0`），版本号升至 `0.3.0`。本机 `@deepseek-ai/dsh` 为 `0.4.0-rc.1`，Node `24.24.0`。
+
+根因：`^0.3.0-rc.2` 等价于 `>=0.3.0-rc.2 <0.4.0`，把整个 0.4 系列排除在外；DSH 升级后 `plugin_manager` 以 `incompatible-version` 拒绝加载 0.2.0，面板随之消失。本次与 0.2.0 不同：`dsh-doc` 参考资料未提供 0.4 的逐条升级条目，因此直接对照 `0.4.0-rc.1` 安装内的类型声明逐项核对插件用到的全部契约，结果全部未变，业务源码零改动。
+
+| 表面 | 0.4.0-rc.1 实际契约（安装内类型声明） | 处理 |
+| --- | --- | --- |
+| WebServer 路由准入 | `WebAuthPolicy = 'anonymous' \| 'required' \| 'deny'`，`WebRoute.auth?: WebAuthenticationRule`，`register(route)` | 未变，三条路由继续显式 `auth: 'anonymous'` |
+| 路径与展示 | `dshHomePath(...segments)`、`dshHomeDisplay(resolvedHome)` | 未变 |
+| Client 包形态 | 各 client 包 `exports` 含 `./client`；`locale.register(ns, dicts)` 双参形式、`Translate`、`LocaleDictOf` 均保留 | 未变，导入路径仍为 `<包名>/client` |
+| Slot 声明 | `main`：`kind: 'keyed'`、`scope: 'root'`；`sidebar.panellist`：`kind: 'list'`、`scope: 'root'`；`PanelIcon` 仍向 slot 传 `size` | 未变 |
+| Cordis 类型 | 4.3.0 的 `Context.logger`、`inject?: Inject`、`effect` 签名 | 未变，`ReturnType<typeof setTimeout>` 仍通过类型检查 |
+| React | 宿主前端自 `0.3.0-rc.2` 起使用 React `^19.3.1`；本插件 peer 仍为 `react ^18.2.0` | 既有偏差，运行正常，本次不纳入（按用户决定） |
+
+| 检查 | 结果 |
+| --- | --- |
+| 修改前基线 | `npm ci` 后 `npm run verify` 退出 0：类型检查、16 个测试文件 88 项通过（1 项跳过）、Host/Client 构建通过 |
+| 新依赖验证 | `npm install` 后 `npm run verify` 退出 0（88 项通过 / 1 跳过 / 构建通过）；`npm ls --depth=0` 无缺失/冲突，解析为 `cordis@4.3.0` 与 5 个 `@deepseek-ai/dsh-*` 包 `0.4.0-rc.1` |
+| 兼容声明 | `engines.dsh` 与 `dsh.engines.dsh` 均为 `^0.4.0-rc.1`；`peerDependencies` 6 个 DSH 包为 `0.4.0-rc.1`、`@deepseek-ai/cordis` 为 `~4.3.0`；`devDependencies` 为 `cordis 4.3.0` + 5 个 DSH 包 `0.4.0-rc.1`；运行依赖 `dsh-home-paths 0.4.0-rc.1` |
+| 打包 | `dsh-skill-browser-0.3.0.tgz`（35 个文件，93.5 kB），SHA256 `4141f06b70c8c52d14d6002adcb3e44abfc4485ec7e4cce875a74fadc6fb3772`；已归档到 DSH Home 本地包目录并追加 `SHA256SUMS`、新建 `SHA256SUMS-0.3.0` |
+| 安装 | 经 `plugin_manager.install_bundle` 装入稳定 `web` profile，返回 `application: applied`、`enabled: true`；`list_bundles` 显示版本 `0.3.0`、来源固定为 `file:.../dsh-skill-browser-0.3.0.tgz`，`incompatible-version` 记录消失，产出 `qx-skill-browser` 行；宿主侧路由随安装动态生效，无需重启 |
+| HTTP | 运行中宿主（`0.4.0-rc.1`）：`catalog?sessionId=…` 200（42 个技能）、`detail?sessionId=…&name=agent-browser` 200、跨来源（`Origin: http://evil.example`）403、SSE `/events` 200 且首帧 `: connected`；缺少 `sessionId` 时返回插件自身的 400 `request/invalid-session`（既有校验，`src/host/routes.ts`） |
+| 真实界面 | 浏览器打开 `http://127.0.0.1:3080`，左侧栏出现“技能面板”，点击后面板渲染“共 42 个技能”、筛选标签与技能卡片；点击 `agent-browser` 卡片弹出详情（概览/触发方式/输入/输出/原文页签、路径与来源） |
+| 安全边界 | 跨来源请求仍被 403 拒绝；匿名路由仍经 `webserver/authorize` 栅栏，插件自身的回环/同源校验与 `sessionId` 必填校验保留 |
+| 回退 | `0.2.0`、`0.1.17` tgz 保留；回退需同时确认目标 DSH 版本在其兼容范围内（`0.2.0` 仅支持 `^0.3.0-rc.2`） |
+
+`README.md` 的兼容徽章、环境要求与安装说明已同步到 `0.4.x` 与 `v0.3.0`。插件功能仍为只读浏览，未引入写入面。
+
 ## 0.2.0：适配 DSH 0.3.0-rc.2（首次跨大版本适配）
 
 2026-12-15 将 DSH 支持声明从 `>=0.2.1-rc.4 <0.3.0-0` 改为 `^0.3.0-rc.2`，peer、开发与运行依赖精确对齐到 `0.3.0-rc.2`，Cordis 由 `4.0.5` 升至 `4.2.0`（peer `~4.2.0`），版本号升至 `0.2.0`。本机 `@deepseek-ai/dsh` 为 `0.3.0-rc.2`。
