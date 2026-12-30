@@ -1,5 +1,31 @@
 # DSH 兼容性验证
 
+## 0.3.1：对齐 React 开发依赖（运行产物零改动）
+
+2026-12-30 将 `react`、`react-dom` 的开发依赖从 `18.2.0` 升至宿主前端实际使用的 `19.3.1`，`@types/react` 升至 `~19.3.4`、`@types/react-dom` 升至 `^19.3.0`，并从 `peerDependencies` 移除二者，版本号升至 `0.3.1`。DSH 支持声明仍为 `^0.4.0-rc.1`。
+
+根因：本插件此前把 `react ^18.2.0`、`react-dom ^18.2.0` 同时声明为 peer 与开发依赖，而页面运行时从不使用它们——`scripts/build.mjs` 将 `react`、`react/jsx-runtime`、`react-dom`、`react-dom/client` 全部设为 external，浏览器端由宿主 `@deepseek-ai/dsh-client-ui-react`（React `19.3.1`）经模块表统一提供。结果是类型检查与单元测试跑在 React 18 上、线上跑在 React 19 上；且 DSH 0.4 安装树内不存在独立的 `react` 包，该 peer 永远无法被满足。官方约定（`dsh-client-ui-react/README.zh.md`「插件包的依赖声明」）及 DSH 0.4.0-rc.1 自带的 `dsh-client-ui-renderer`、`-slots`、`-conversation`、`-trajectory` 四个包均为：`react`/`react-dom` 只在 `devDependencies` 声明，`peerDependencies` 仅含 `@deepseek-ai/cordis`。
+
+| 表面 | 改动 |
+| --- | --- |
+| `package.json` | `peerDependencies` 删除 `react`、`react-dom`；`devDependencies` 中二者改为 `19.3.1`，`@types/react` `~19.3.4`，`@types/react-dom` `^19.3.0`；版本 `0.3.1` |
+| `tests/skill-browser.client.spec.tsx` | `act` 改为从 `react` 导入（React 19 已废弃 `react-dom/test-utils` 入口） |
+| 构建与注入 | `scripts/build.mjs` 的 external 列表与 `dsh.client.inject` 均未改动 |
+
+| 检查 | 结果 |
+| --- | --- |
+| 依赖解析 | `npm install` 后 `npm ls --depth=0`：`react@19.3.1`、`react-dom@19.3.1`、`@types/react@19.3.4`、`@types/react-dom@19.3.0`；安装输出无 react 相关 peer 告警；`npm audit` 0 |
+| 新依赖验证 | `npm run verify` 退出 0：`@types/react` 19 下类型检查通过；16 个测试文件 88 项通过（1 项跳过），首次运行在 React 19 上，无 `act` 废弃警告；Host/Client 构建通过 |
+| 运行产物 | `lib/client.js` 仍仅含 `require("react")`、`require("react/jsx-runtime")` 外部引用；与 0.3.0 发布包逐文件比对，仅 `package.json`、`README.md` 不同，`lib/` 完全一致 |
+| 打包 | `dsh-skill-browser-0.3.1.tgz`（35 个文件，93.8 kB），SHA256 `32c59d30a0c5f14b406949366d955967e25f0aa059d8bc151c8534a457d38f1c`；已归档到 DSH Home 本地包目录并追加 `SHA256SUMS`（21 行）、新建 `SHA256SUMS-0.3.1` |
+| 安装 | 经 `plugin_manager.install_bundle` 装入稳定 `web` profile，返回 `application: applied`、`enabled: true`、版本 `0.3.1`；安装副本与 tgz 逐文件一致；安装过程顺带移除了 profile `node_modules` 中遗留的两个悬空符号链接 `react`、`react-dom`（9 月 8 日指向已不存在的 DSH React 18） |
+| peer 告警归因 | 安装日志仍有 `[WARN] Issues with peer dependencies`；`pnpm peers check` 显示来源为 profile 内其他 bundle（`@deepseek-ai/cordis ~4.3.0` 由 DSH 安装树提供而不在 profile 内，以及第三方 `ds-bot`、`dsh-context` 的缺失/冲突 peer），与本插件的 React 声明无关 |
+| HTTP | 运行中宿主（`0.4.0-rc.1`）：`catalog?sessionId=…` 200（42 个技能）、`detail?sessionId=…&name=agent-browser` 200、跨来源（`Origin: http://evil.example`）403、SSE `/events` 200 且首帧 `: connected`；缺少 `sessionId` 返回 400 `request/invalid-session` |
+| 真实界面 | 浏览器打开 `http://127.0.0.1:3080`，点击侧边栏“技能面板”后渲染 `qx-sb-page`、标题、上下文行“共 42 个技能”、搜索框、筛选标签与技能卡片；控制台无本插件的错误（现有 404 来自 `experimental-inspector`、`dsh-pet` 等其他插件） |
+| 回退 | `0.3.0`、`0.2.0`、`0.1.17` tgz 保留；`0.3.0` 与 `0.3.1` 的 `lib/` 相同，回退无运行时差异 |
+
+`README.md` 的安装链接、版本变量与版本说明已同步到 `0.3.1`。插件功能仍为只读浏览，未引入写入面。
+
 ## 0.3.0：适配 DSH 0.4.0-rc.1（第二次跨大版本适配，源码零改动）
 
 2026-12-29 将 DSH 支持声明从 `^0.3.0-rc.2` 改为 `^0.4.0-rc.1`，peer、开发与运行依赖精确对齐到 `0.4.0-rc.1`，Cordis 由 `4.2.0` 升至 `4.3.0`（peer `~4.3.0`），版本号升至 `0.3.0`。本机 `@deepseek-ai/dsh` 为 `0.4.0-rc.1`，Node `24.24.0`。
@@ -13,7 +39,7 @@
 | Client 包形态 | 各 client 包 `exports` 含 `./client`；`locale.register(ns, dicts)` 双参形式、`Translate`、`LocaleDictOf` 均保留 | 未变，导入路径仍为 `<包名>/client` |
 | Slot 声明 | `main`：`kind: 'keyed'`、`scope: 'root'`；`sidebar.panellist`：`kind: 'list'`、`scope: 'root'`；`PanelIcon` 仍向 slot 传 `size` | 未变 |
 | Cordis 类型 | 4.3.0 的 `Context.logger`、`inject?: Inject`、`effect` 签名 | 未变，`ReturnType<typeof setTimeout>` 仍通过类型检查 |
-| React | 宿主前端自 `0.3.0-rc.2` 起使用 React `^19.3.1`；本插件 peer 仍为 `react ^18.2.0` | 既有偏差，运行正常，本次不纳入（按用户决定） |
+| React | 宿主前端自 `0.3.0-rc.2` 起使用 React `^19.3.1`；本插件 peer 仍为 `react ^18.2.0` | 既有偏差，运行正常，本次不纳入（按用户决定）；已在 0.3.1 对齐（见上节） |
 
 | 检查 | 结果 |
 | --- | --- |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-browser",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Read-only skill browser for DeepSeek Harness",
   "license": "MIT",
@@ -74,9 +74,7 @@
     "@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
     "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
     "@deepseek-ai/dsh-home-paths": "0.4.0-rc.1",
-    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1"
   },
   "dependencies": {
     "@deepseek-ai/dsh-home-paths": "0.4.0-rc.1",
@@ -90,13 +88,13 @@
     "@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
     "@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
     "@types/node": "^24.13.3",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "~19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/semver": "^7.8.0",
     "esbuild": "0.28.2",
     "jsdom": "29.1.1",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "semver": "^7.8.5",
     "typescript": "5.9.3",
     "vitest": "4.1.12"

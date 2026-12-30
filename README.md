@@ -92,13 +92,13 @@
 
 > 适合：只想使用插件的普通用户。不需要 Git、Node.js 或源码。
 
-从 [v0.3.0 Release](https://github.com/young-yyj/dsh-skill-browser/releases/tag/v0.3.0) 安装已构建的包，无需 Git、下载源码或自行编译。当前已在 Windows 上验证，以下命令使用 PowerShell。
+从 [v0.3.1 Release](https://github.com/young-yyj/dsh-skill-browser/releases/tag/v0.3.1) 安装已构建的包，无需 Git、下载源码或自行编译。当前已在 Windows 上验证，以下命令使用 PowerShell。
 
 先执行 `dsh --version`，确认输出满足 `^0.4.0-rc.1`（即不早于 `0.4.0-rc.1` 且属于 `0.4.x`）。然后复制以下命令，下载到 DSH Home、校验文件并安装：
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$version = '0.3.0'
+$version = '0.3.1'
 $file = "dsh-skill-browser-$version.tgz"
 $baseUrl = "https://github.com/young-yyj/dsh-skill-browser/releases/download/v$version"
 $dshRoot = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.dsh' }
@@ -201,6 +201,8 @@ npm pack --dry-run
 `npm run verify` 会依次执行类型检查、全部测试以及 Host/Client 生产构建。
 
 分类、输入与输出资料在 `src/skill-metadata.ts` 中维护，筛选逻辑在 `src/client/skill-filters.ts` 中维护。新增或更新技能后，应核对其说明再更新映射；不能仅凭正文出现的文件扩展名认定输出能力。技能原文件始终只读。
+
+版本 0.3.1 将 `react`、`react-dom` 的开发依赖从 `18.2.0` 对齐到宿主前端实际使用的 React `19.3.1`（`@types/react`、`@types/react-dom` 同步升至 19.x），并按官方约定移除二者的 `peerDependencies` 声明：插件的客户端 bundle 不包含 React，运行时始终由宿主 `@deepseek-ai/dsh-client-ui-react` 经浏览器模块表统一提供，因此页面行为没有变化；单元测试的 `act` 改为从 `react` 导入（React 19 已废弃 `react-dom/test-utils` 入口）。构建产物 `lib/client.js`、`lib/index.js` 与 0.3.0 逐字节一致。
 
 版本 0.3.0 将 DSH 兼容声明改为 `^0.4.0-rc.1`，并把 peer、开发与运行依赖精确对齐到已实测的 `0.4.0-rc.1`，Cordis 升至 `4.3.0`。对照官方升级索引（`v0.3.0-rc.2` 至 `v0.4.0-alpha.3`）与 0.4.0-rc.1 的实际类型逐项核对，WebServer 路由、home-paths、locale、`main` / `sidebar.panellist` 插槽与 `dsh.client` 清单字段的契约均未变化，业务源码零改动；本次根因只是原声明把 0.4 系列排除在外，插件被 `incompatible-version` 拒绝加载。此前 0.2.0 曾把声明改为 `^0.3.0-rc.2`，并适配了 WebServer 路由默认认证与 ui-slots `/client` 子路径两项真实变更。升级验证记录见 [DSH 兼容性验证](docs/architecture/dsh-compatibility.md)。稳定安装后仍需重启 DSH Web，完成运行环境复核。
 
